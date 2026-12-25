@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Darts Scorebord</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07090f; --paneel:rgba(16,20,30,.82); --paneel2:rgba(26,32,46,.9); --rand:rgba(255,255,255,.08);
+    --tekst:#f3f4f6; --zacht:#9aa3b5; --goud:#ffc94a; --rood:#e0313b; --groen:#14a35a; --wit:#f4ecd6;
+    --cijfer:'Bebas Neue','Arial Narrow',Impact,sans-serif; --letter:'Barlow',Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:var(--letter);color:var(--tekst);text-align:center;min-height:100vh;padding:0 16px 30px;
+    background:radial-gradient(ellipse at 50% -10%,#1d2a4a 0%,rgba(7,9,15,0) 60%),
+               radial-gradient(ellipse at 50% 120%,#3a0d12 0%,rgba(7,9,15,0) 55%),var(--bg);
+    background-attachment:fixed}
+  /* het bord op de achtergrond */
+  #podium{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+  #podium svg{position:absolute;left:50%;top:52%;width:min(120vh,120vw);height:auto;transform:translate(-50%,-50%);opacity:.16;
+    filter:drop-shadow(0 0 80px rgba(255,201,74,.35))}
+  #podium .spot{position:absolute;top:-20%;width:45vw;height:140%;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 70%);
+    filter:blur(30px)}
+  #podium .spot.l{left:-5%;transform:rotate(18deg)} #podium .spot.r{right:-5%;transform:rotate(-18deg)}
+
+  header{display:flex;align-items:center;justify-content:center;gap:12px;padding:18px 0 6px}
+  header .logo{font-family:var(--cijfer);font-size:44px;letter-spacing:4px;line-height:1;
+    background:linear-gradient(180deg,#fff 0%,#ffd77a 55%,#d99a1c 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  header .streep{height:4px;width:60px;border-radius:2px;background:linear-gradient(90deg,var(--rood),var(--groen))}
+
+  .instellingen{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;margin:8px auto 18px;
+    max-width:1100px;padding:10px 14px;background:var(--paneel);border:1px solid var(--rand);border-radius:14px;backdrop-filter:blur(8px);
+    color:var(--zacht);font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+  .instellingen span{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
+  select,input,button{font-family:var(--letter);font-size:17px;padding:9px 12px;margin:3px;border-radius:10px;border:1px solid var(--rand)}
+  select,input{background:#0d1119;color:var(--tekst)}
+  input::placeholder{color:#5d6577}
+  button{background:linear-gradient(180deg,#1bb866,#0f8a48);color:#fff;cursor:pointer;font-weight:700;border:none;
+    box-shadow:0 2px 0 rgba(0,0,0,.4);transition:transform .08s,filter .15s}
+  button:hover{filter:brightness(1.12)} button:active{transform:translateY(1px)}
+  button.rood{background:linear-gradient(180deg,#ef4049,#b8212a)}
+  button.uit{background:linear-gradient(180deg,#4a5263,#343a47)}
+  #micknop.weg{background:linear-gradient(180deg,#ef4049,#b8212a);animation:micknipper 1.2s ease-in-out infinite}
+  @keyframes micknipper{50%{opacity:.6}}
+
+  .borden{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;max-width:1200px;margin:0 auto}
+  .speler{position:relative;background:linear-gradient(180deg,var(--paneel2),var(--paneel));border:1px solid var(--rand);border-radius:18px;
+    padding:0 18px 16px;flex:1;min-width:240px;max-width:460px;overflow:hidden;backdrop-filter:blur(6px);
+    box-shadow:0 10px 30px rgba(0,0,0,.45);transition:box-shadow .25s,transform .25s}
+  .speler::before{content:"";display:block;height:6px;margin:0 -18px 14px;background:linear-gradient(90deg,var(--rood),#7a1118 50%,var(--groen))}
+  .speler.aanbeurt{box-shadow:0 0 0 2px var(--goud),0 0 40px rgba(255,201,74,.25),0 10px 30px rgba(0,0,0,.45);transform:translateY(-2px)}
+  .speler.aanbeurt::after{content:"AAN DE BEURT";position:absolute;top:14px;right:14px;font-size:11px;font-weight:700;letter-spacing:1px;
+    color:#111;background:var(--goud);padding:3px 8px;border-radius:20px}
+  .naam{font-family:var(--cijfer);font-size:30px;letter-spacing:1.5px;width:100%;text-align:center;background:transparent;border:none;
+    border-bottom:1px solid var(--rand);border-radius:0;color:#fff;padding:4px}
+  .botnaam{padding:6px 4px 8px} .botnaam span{font-family:var(--letter);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+    color:#111;background:#9ad7ff;border-radius:20px;padding:3px 8px;vertical-align:middle;margin-left:6px}
+  .naam:focus{outline:none;border-bottom-color:var(--goud)}
+  .rest{font-family:var(--cijfer);font-size:120px;line-height:1;margin:14px 0 2px;color:#fff;text-shadow:0 4px 30px rgba(255,255,255,.12)}
+  .speler.aanbeurt .rest{color:var(--goud);text-shadow:0 0 30px rgba(255,201,74,.35)}
+  .advies{font-family:var(--cijfer);font-size:28px;letter-spacing:1px;color:#7fe0a8;min-height:34px}
+  .stat{font-size:16px;margin:5px;color:var(--zacht)}
+  .stat b{color:var(--tekst);font-size:18px}
+  .beurten{margin:10px 0}
+  .vak{display:inline-block;min-width:60px;padding:6px 6px 3px;margin:3px;border-radius:8px;background:#0d1119;border:1px solid var(--rand);
+    font-family:var(--cijfer);font-size:26px;letter-spacing:1px}
+  .vak.nieuwste{border-color:var(--goud);color:var(--goud)}
+  .vak.hoog{background:linear-gradient(180deg,#17a35c,#0e7a43);color:#fff;border-color:transparent}
+  .vak.bust{background:linear-gradient(180deg,#e0313b,#a71d25);color:#fff;border-color:transparent}
+  .vak.leeg{color:#3d4454}
+
+  #statspaneel{display:none;background:var(--paneel);border:1px solid var(--rand);border-radius:18px;padding:18px;margin:0 auto 18px;max-width:1000px;backdrop-filter:blur(8px)}
+  #statspaneel h3{font-family:var(--cijfer);font-size:32px;letter-spacing:2px;font-weight:normal}
+  .tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:15px 0}
+  .tegel{background:#0d1119;border:1px solid var(--rand);border-radius:12px;padding:12px 8px}
+  .tw{font-family:var(--cijfer);font-size:34px;letter-spacing:1px;color:var(--goud)}
+  .tl{font-size:13px;color:var(--zacht);text-transform:uppercase;letter-spacing:.5px}
+  .grafiek{width:100%;height:auto;background:#0d1119;border-radius:12px}
+  #statspaneel h4{margin:20px 0 8px;text-align:left;text-transform:uppercase;letter-spacing:1px;color:var(--zacht);font-size:14px}
+  #statspaneel table{width:100%;border-collapse:collapse;font-size:16px}
+  #statspaneel th,#statspaneel td{padding:8px 6px;border-bottom:1px solid var(--rand)}
+  #statspaneel th{color:var(--zacht);font-weight:600;font-size:13px;text-transform:uppercase}
+  .klein{color:#6b7385;font-size:15px}
+  .invoer{margin-top:18px}
+  #invoerblok,#pijlenblok{width:fit-content;max-width:100%;margin:18px auto 0;background:var(--paneel);border:1px solid var(--rand);border-radius:14px;padding:8px 12px}
+  #score{font-family:var(--cijfer);font-size:26px;width:130px;text-align:center;letter-spacing:1px}
+
+  /* trainingsspellen */
+  #training{max-width:1100px;margin:0 auto}
+  .uitleg{color:var(--zacht);font-size:16px;margin:0 auto 14px;max-width:760px}
+  .groot{font-family:var(--cijfer);font-size:110px;line-height:1;color:var(--goud);margin:10px 0;text-shadow:0 0 30px rgba(255,201,74,.3)}
+  .reeks{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:10px 0}
+  .reeks span{min-width:34px;padding:5px 4px 2px;border-radius:6px;background:#0d1119;border:1px solid var(--rand);font-family:var(--cijfer);font-size:20px}
+  .reeks span.ok{background:#0f7a43;border-color:transparent}
+  .reeks span.nu{background:var(--goud);color:#111;border-color:transparent}
+  .reeks span.fout{background:#a71d25;border-color:transparent}
+  .knoppen button{min-width:64px}
+  table.cricket{margin:0 auto;border-collapse:collapse;background:var(--paneel);border-radius:14px;overflow:hidden;min-width:320px}
+  table.cricket td,table.cricket th{padding:7px 22px;border-bottom:1px solid var(--rand);font-family:var(--cijfer);font-size:30px;font-weight:normal;letter-spacing:1px}
+  table.cricket th{font-size:22px;color:var(--zacht)}
+  table.cricket th.aanbeurt{color:var(--goud)}
+  table.cricket td.doel{color:#fff;background:rgba(255,255,255,.04)}
+  table.cricket td.dicht{color:#3ddc84}
+  table.cricket tr.alleDicht td{opacity:.35}
+  .cricketknoppen{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-width:900px;margin:14px auto}
+  .cricketknoppen div{background:var(--paneel);border:1px solid var(--rand);border-radius:12px;padding:8px}
+  .cricketknoppen div b{font-family:var(--cijfer);font-size:24px;font-weight:normal;letter-spacing:1px}
+  .cricketknoppen button{min-width:40px;padding:8px 11px}
+
+  #melding{font-family:var(--cijfer);font-size:30px;letter-spacing:1px;margin:16px 10px 4px;min-height:36px;color:#fff}
+  #micstatus{font-size:14px!important;color:var(--zacht)!important}
+  .commando{margin:30px auto 0;max-width:680px;background:var(--paneel);border:1px solid var(--rand);border-radius:16px;padding:16px 20px;text-align:left;font-size:16px;color:#c9ced8}
+  .commando h3{font-family:var(--cijfer);font-size:26px;letter-spacing:2px;font-weight:normal;color:#fff}
+  .commando b{color:#fff}
+  @media (max-width:600px){
+    .rest{font-size:88px} .groot{font-size:80px} header .logo{font-size:34px}
+    .speler{min-width:100%} table.cricket td,table.cricket th{padding:6px 12px;font-size:24px}
+  }
+</style>
+</head>
+<body>
+<div id="podium"><div class="spot l"></div><div class="spot r"></div></div>
+<header><span class="streep"></span><span class="logo">DARTS SCOREBORD</span><span class="streep"></span></header>
+
+<div class="instellingen">
+  Spel:
+  <select id="modus" onchange="kiesModus()">
+    <option value="501">501 / 301 wedstrijd</option>
+    <option value="cricket">Cricket</option>
+    <option value="atc">Around the Clock</option>
+    <option value="checkout">Uitgooitraining</option>
+  </select>
+  <span class="nietCheckout">Spelers:
+  <select id="aantal"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></span>
+  <span class="alleen501">Startscore:
+  <select id="start"><option>501</option><option>301</option><option>701</option></select>
+  Wedstrijd:
+  <select id="bestof">
+    <option value="1">1 leg</option><option value="3">Best of 3</option>
+    <option value="5" selected>Best of 5</option><option value="7">Best of 7</option>
+    <option value="9">Best of 9</option><option value="11">Best of 11</option>
+  </select>
+  Dartbot:
+  <select id="bot">
+    <option value="0">Uit</option>
+    <option value="1">Niveau 1 · beginner</option><option value="2">Niveau 2 · café</option>
+    <option value="3">Niveau 3 · clubspeler</option><option value="4">Niveau 4 · topamateur</option>
+    <option value="5">Niveau 5 · prof</option>
+  </select></span>
+  <span class="alleenCheckout" style="display:none">Uitgooien tussen:
+  <select id="bereik">
+    <option value="2-40">2 – 40</option><option value="41-80" selected>41 – 80</option>
+    <option value="81-120">81 – 120</option><option value="121-170">121 – 170</option>
+    <option value="2-170">Alles (2 – 170)</option>
+  </select></span>
+  <button onclick="nieuweWedstrijd()">Nieuw spel</button>
+  <button id="stemknop" onclick="wisselStem()">🔊 Stem aan</button>
+  <button id="micknop" class="uit" onclick="micAanzetten()">🎤 Microfoon starten…</button>
+  <button onclick="wisselStats()">📊 Statistieken</button>
+</div>
+
+<div id="statspaneel">
+  <h3 style="margin-top:0">📊 Statistieken</h3>
+  Speler: <select id="statsspeler" onchange="toonStats()"></select>
+  <button class="rood" onclick="wisStats()">Wis deze speler</button>
+  <button onclick="wisselStats()">Sluiten</button>
+  <div id="statsinhoud"></div>
+</div>
+
+<div id="training" style="display:none"></div>
+
+<div class="borden alleen501" id="borden"></div>
+
+<div id="melding"></div>
+<div id="micstatus" style="font-size:16px;color:#aaa;min-height:22px">🎤 Microfoon wordt gestart…</div>
+
+<div class="alleen501">
+<div class="invoer" id="invoerblok">
+  <input type="number" id="score" placeholder="Score" min="0" max="180" style="width:120px">
+  <button onclick="invoer()">Invoeren</button>
+  <button class="rood" onclick="ongedaan()">Ongedaan maken</button>
+</div>
+
+<div class="invoer" id="pijlenblok" style="display:none">
+  Met hoeveel pijlen uitgegooid?
+  <button onclick="uitgegooid(1)">1</button>
+  <button onclick="uitgegooid(2)">2</button>
+  <button onclick="uitgegooid(3)">3</button>
+</div>
+</div>
+
+<div class="commando">
+  <h3 style="margin-top:0;text-align:center">🎤 Spraakcommando's</h3>
+  <div id="commandolijst"></div>
+  <p><b>"Fout scoren"</b>: maakt de laatste invoer ongedaan</p>
+  <p><b>"Nieuw spel"</b>: begint opnieuw met dezelfde spelers en instellingen</p>
+  <p><b>🔊 Stem</b>: roept de scores om en zegt wie er aan de beurt is. Aan- en uitzetten met de knop bovenin.</p>
+  <p><b>🎤 Microfoon</b>: groen = luistert. Wordt de knop rood, dan is de microfoon weggevallen: tik erop om hem weer aan te zetten. Reageert hij niet terwijl hij groen is? Tik erop, dan herstart hij.</p>
+  <p><b>📊 Statistieken</b>: wedstrijden en trainingen worden automatisch bewaard per spelersnaam. Gebruik dus steeds dezelfde naam.</p>
+</div>
+
+<script>
+let sp = [], beurt, legStarter, geschiedenis, startScore, legsNodig, aantal;
+
+/* ---------- STEM (omroeper) ---------- */
+let stemAan = true, spreekt = false, nlStem = null;
+try { stemAan = localStorage.getItem('dartsStem') !== 'uit'; } catch (e) {}
+
+function kiesStem(){
+  if (!window.speechSynthesis) return;
+  const stemmen = speechSynthesis.getVoices();
+  nlStem = stemmen.find(v => v.lang === 'nl-NL') || stemmen.find(v => v.lang && v.lang.startsWith('nl')) || null;
+}
+if (window.speechSynthesis){
+  kiesStem();
+  speechSynthesis.onvoiceschanged = kiesStem;
+}
+
+function spreek(tekst){
+  if (!stemAan || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(tekst);
+  u.lang = 'nl-NL';
+  if (nlStem) u.voice = nlStem;
+  u.rate = 1.05;
+  window.laatsteUitspraak = u; // voorkomt dat Chrome de stem halverwege afbreekt
+  speechSynthesis.speak(u);
+}
+
+function wisselStem(){
+  stemAan = !stemAan;
+  try { localStorage.setItem('dartsStem', stemAan ? 'aan' : 'uit'); } catch (e) {}
+  toonStemknop();
+  if (stemAan) spreek('Stem staat aan');
+  else if (window.speechSynthesis) speechSynthesis.cancel();
+}
+
+function toonStemknop(){
+  const k = document.getElementById('stemknop');
+  k.textContent = stemAan ? '🔊 Stem aan' : '🔇 Stem uit';
+  k.className = stemAan ? '' : 'uit';
+}
+
+/* Chrome laat pas geluid toe na een eerste klik of toets op de pagina */
+let stemVrij = false;
+function maakStemVrij(){
+  if (stemVrij || !window.speechSynthesis) return;
+  stemVrij = true;
+  speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+}
+document.addEventListener('click', maakStemVrij);
+document.addEventListener('keydown', maakStemVrij);
+
+/* Wat de stem zegt na een beurt: de gegooide score, en dan wie er nu aan de beurt is en wat die nog nodig heeft */
+function omroep(score){
+  const t = score === 180 ? 'Honderdtachtig!' : (score === 0 ? 'Geen score.' : score + '.');
+  spreek(t + ' ' + volgendeAanBeurt());
+}
+
+function volgendeAanBeurt(){
+  const v = sp[beurt];
+  // de restscore wordt pas omgeroepen vanaf 180 of minder
+  return v.rest <= 180 ? v.naam + ', jij hebt nog ' + v.rest + '.' : v.naam + ', aan de beurt.';
+}
+
+/* ---------- SPEL ---------- */
+function nieuweSpeler(naam){
+  return {naam:naam, rest:0, legs:0, punten:0, pijlen:0, legPijlen:0, laatst:'-', laatsteScore:'-', beurten:[],
+          kansen:0, uitgooien:0, legsGespeeld:0, hoogste:0, n100:0, n140:0, n180:0, besteLeg:0, hoogsteUit:0};
+}
+
+/* Kan deze restscore in één beurt uitgegooid worden? */
+function uitgooibaar(r){ return r >= 2 && r <= 170 && advies(r) !== 'Geen uitgooi mogelijk'; }
+
+function nieuweWedstrijd(){
+  aantal = parseInt(document.getElementById('aantal').value);
+  startScore = parseInt(document.getElementById('start').value);
+  legsNodig = Math.ceil(parseInt(document.getElementById('bestof').value)/2);
+  let oud = sp.filter(x => !x.bot);
+  sp = [];
+  for (let i = 0; i < aantal; i++){
+    sp.push(nieuweSpeler(oud[i] ? oud[i].naam : 'Speler ' + (i+1)));
+  }
+  const niveau = parseInt(document.getElementById('bot').value);
+  if (niveau && modus === '501'){
+    const b = nieuweSpeler('Dartbot');
+    b.bot = niveau;
+    sp.push(b);
+    aantal = sp.length;
+  }
+  legStarter = 0; geschiedenis = [];
+  sessieId = Date.now();
+  document.getElementById('pijlenblok').style.display = 'none';
+  document.getElementById('invoerblok').style.display = 'block';
+  nieuweLeg();
+  melding('Wedstrijd gestart. Eerste tot ' + legsNodig + ' legs.');
+  if (typeof modus !== 'undefined' && modus !== '501') startTraining();
+  else if (typeof toonCommando === 'function') toonCommando();
+}
+
+function nieuweLeg(){
+  sp.forEach(s => { s.rest = startScore; s.legPijlen = 0; s.laatsteScore = '-'; s.beurten = []; });
+  beurt = legStarter;
+  toon();
+}
+
+function invoer(waarde, doorBot, bust){
+  if (sp[beurt] && sp[beurt].bot && !doorBot){ melding('Wacht even, de dartbot is aan de beurt'); return; }
+  let veld = document.getElementById('score');
+  let score = waarde !== undefined ? waarde : parseInt(veld.value);
+  veld.value = '';
+  if (isNaN(score) || score < 0 || score > 180){ melding('Ongeldige score'); spreek('Ongeldige score'); return; }
+  if (document.getElementById('pijlenblok').style.display === 'block') return;
+  let s = sp[beurt];
+  geschiedenis.push(JSON.stringify({sp, beurt, legStarter}));
+  s.laatsteScore = score;
+  if (uitgooibaar(s.rest)) s.kansen++;
+  let nieuw = s.rest - score;
+  if (bust) nieuw = -1;
+  s.beurten.push((nieuw < 0 || nieuw === 1) ? 'Bust' : score);
+  if (nieuw < 0 || nieuw === 1){
+    melding('Bust! ' + s.naam + ' blijft op ' + s.rest);
+    s.pijlen += 3; s.legPijlen += 3;
+    wissel();
+    spreek('Bust! ' + volgendeAanBeurt());
+    return;
+  }
+  s.punten += score;
+  s.hoogste = Math.max(s.hoogste, score);
+  if (score === 180) s.n180++;
+  else if (score >= 140) s.n140++;
+  else if (score >= 100) s.n100++;
+  if (nieuw === 0){
+    s.rest = 0;
+    document.getElementById('invoerblok').style.display = 'none';
+    document.getElementById('pijlenblok').style.display = 'block';
+    toon(); melding(s.naam + ' gooit uit!');
+    spreek(doorBot ? 'Game shot!' : 'Game shot! Met hoeveel pijlen?');
+    return;
+  }
+  s.rest = nieuw; s.pijlen += 3; s.legPijlen += 3;
+  melding(s.naam + ' heeft nog ' + nieuw + ' over');
+  wissel();
+  omroep(score);
+}
+
+function uitgegooid(n){
+  let s = sp[beurt];
+  s.pijlen += n; s.legPijlen += n;
+  s.laatst = s.legPijlen; s.legs++;
+  s.uitgooien++;
+  s.hoogsteUit = Math.max(s.hoogsteUit, s.laatsteScore);
+  s.besteLeg = s.besteLeg ? Math.min(s.besteLeg, s.legPijlen) : s.legPijlen;
+  sp.forEach(x => x.legsGespeeld++);
+  document.getElementById('pijlenblok').style.display = 'none';
+  document.getElementById('invoerblok').style.display = 'block';
+  if (s.legs >= legsNodig){
+    toon();
+    melding('🏆 ' + s.naam + ' wint de wedstrijd! (' + sp.map(x => x.legs).join(' - ') + ')');
+    spreek('En de wedstrijd voor ' + s.naam + '! ' + sp.map(x => x.legs).join(' tegen ') + '.');
+    return;
+  }
+  melding(s.naam + ' wint de leg in ' + s.legPijlen + ' pijlen!');
+  const legPijlen = s.legPijlen;
+  legStarter = (legStarter + 1) % aantal;
+  nieuweLeg();
+  spreek('En de leg voor ' + s.naam + ', in ' + legPijlen + ' pijlen. ' + sp[beurt].naam + ', jij begint. Game on!');
+}
+
+function wissel(){ beurt = (beurt + 1) % aantal; toon(); }
+
+function ongedaan(){
+  if (modus !== '501') return trOngedaan();
+  if (!geschiedenis.length) return;
+  clearTimeout(botTimer);
+  let v;
+  do { v = JSON.parse(geschiedenis.pop()); }
+  while (v.sp[v.beurt].bot && geschiedenis.length && v.sp.some(x => !x.bot)); // terug naar de laatste beurt van een mens
+  sp = v.sp; beurt = v.beurt; legStarter = v.legStarter;
+  document.getElementById('pijlenblok').style.display = 'none';
+  document.getElementById('invoerblok').style.display = 'block';
+  toon(); melding('Laatste score ongedaan gemaakt');
+  spreek('Teruggezet. ' + sp[beurt].naam + ', nog ' + sp[beurt].rest + '.');
+}
+
+/* Laatste drie beurten van deze leg, nieuwste vooraan */
+function laatsteDrie(s){
+  const b = (s.beurten || []).slice(-3).reverse();
+  let vakjes = '';
+  for (let i = 0; i < 3; i++){
+    const w = b[i];
+    const klas = w === undefined ? 'leeg' : (w === 'Bust' ? 'bust' : (w >= 100 ? 'hoog' : ''));
+    vakjes += `<span class="vak ${klas} ${i === 0 && w !== undefined ? 'nieuwste' : ''}">${w === undefined ? '–' : w}</span>`;
+  }
+  return '<div class="stat">Laatste 3 beurten</div>' + vakjes;
+}
+
+function melding(t){ document.getElementById('melding').textContent = t; }
+
+function toon(){
+  document.getElementById('borden').innerHTML = sp.map((s, i) => `
+    <div class="speler ${i === beurt ? 'aanbeurt' : ''}">
+      ${s.bot ? `<div class="naam botnaam">🤖 Dartbot <span>niveau ${s.bot}</span></div>`
+        : `<input class="naam" value="${s.naam.replace(/"/g, '')}" onchange="sp[${i}].naam = this.value; bewaar()">`}
+      <div class="rest">${s.rest}</div>
+      <div class="advies">${advies(s.rest)}</div>
+      <div class="stat">Legs: <b>${s.legs}</b></div>
+      <div class="beurten">${laatsteDrie(s)}</div>
+      <div class="stat">Gemiddelde: <b>${s.pijlen ? (s.punten / s.pijlen * 3).toFixed(2).replace('.', ',') : '0'}</b></div>
+      <div class="stat">Pijlen deze leg: <b>${s.legPijlen}</b></div>
+      <div class="stat">Laatste leg uit in: <b>${s.laatst}</b> pijlen</div>
+    </div>`).join('');
+  bewaar();
+  if (document.getElementById('statspaneel').style.display === 'block') toonStats();
+  botCheck();
+}
+
+/* ---------- STATISTIEKEN (blijven bewaard in deze browser) ---------- */
+let sessieId = Date.now();
+const SLEUTEL = 'dartsStatistieken';
+
+function laadDb(){
+  try { return JSON.parse(localStorage.getItem(SLEUTEL)) || []; } catch (e) { return []; }
+}
+
+/* Na elke beurt wordt de lopende wedstrijd opgeslagen; zo gaat er nooit iets verloren */
+function bewaar(){
+  if (!sp.length) return;
+  let db = laadDb().filter(r => r.sessie !== sessieId);
+  sp.forEach(s => {
+    if (!s.pijlen || s.bot) return;
+    db.push({sessie: sessieId, datum: sessieId, naam: s.naam.trim() || 'Onbekend', start: startScore,
+      punten: s.punten, pijlen: s.pijlen, kansen: s.kansen, uitgooien: s.uitgooien,
+      legsGespeeld: s.legsGespeeld, legsGewonnen: s.legs, hoogste: s.hoogste,
+      n100: s.n100, n140: s.n140, n180: s.n180, besteLeg: s.besteLeg, hoogsteUit: s.hoogsteUit});
+  });
+  try { localStorage.setItem(SLEUTEL, JSON.stringify(db)); } catch (e) {}
+}
+
+const kom = (x, d = 2) => x.toFixed(d).replace('.', ',');
+const gem = r => r.pijlen ? r.punten / r.pijlen * 3 : 0;
+const pct = r => r.kansen ? r.uitgooien / r.kansen * 100 : 0;
+
+function wisselStats(){
+  const p = document.getElementById('statspaneel');
+  p.style.display = p.style.display === 'block' ? 'none' : 'block';
+  if (p.style.display === 'block'){ toonStats(); p.scrollIntoView({behavior: 'smooth'}); }
+}
+
+function toonStats(){
+  const db = laadDb();
+  const kies = document.getElementById('statsspeler');
+  const tdbAlles = laadTraining();
+  const namen = [...new Set(db.map(r => r.naam).concat(tdbAlles.map(r => r.naam)))].sort();
+  const huidig = kies.value || (sp[0] && sp[0].naam.trim());
+  kies.innerHTML = namen.map(n => `<option ${n === huidig ? 'selected' : ''}>${n.replace(/</g, '&lt;')}</option>`).join('');
+  const inhoud = document.getElementById('statsinhoud');
+  if (!namen.length){ inhoud.innerHTML = '<p>Nog geen statistieken. Gooi eerst een paar beurten.</p>'; return; }
+  const naam = kies.value;
+  const rijen = db.filter(r => r.naam === naam).sort((a, b) => a.datum - b.datum);
+  const som = k => rijen.reduce((t, r) => t + (r[k] || 0), 0);
+  const tot = {punten: som('punten'), pijlen: som('pijlen'), kansen: som('kansen'), uitgooien: som('uitgooien')};
+  const beste = rijen.map(r => r.besteLeg).filter(x => x);
+  const tegels = [
+    ['Wedstrijden', rijen.length],
+    ['Gemiddelde (3 pijlen)', kom(gem(tot))],
+    ['Uitgooi %', kom(pct(tot), 1) + '%'],
+    ['Legs gewonnen', som('legsGewonnen') + ' / ' + som('legsGespeeld')],
+    ['Beste leg', beste.length ? Math.min(...beste) + ' pijlen' : '-'],
+    ['Hoogste uitgooi', Math.max(0, ...rijen.map(r => r.hoogsteUit)) || '-'],
+    ['180\'s', som('n180')],
+    ['140+', som('n140')],
+    ['100+', som('n100')]
+  ];
+  const datum = d => new Date(d).toLocaleDateString('nl-NL', {day: 'numeric', month: 'short'});
+  const laatste = rijen.slice(-10).reverse();
+  inhoud.innerHTML = `
+    <div class="tegels">${tegels.map(t => `<div class="tegel"><div class="tw">${t[1]}</div><div class="tl">${t[0]}</div></div>`).join('')}</div>
+    <h4>Gemiddelde per wedstrijd</h4>${grafiek(rijen.map(gem), rijen.map(r => datum(r.datum)), '#ffd600', false)}
+    <h4>Uitgooi % per wedstrijd</h4>${grafiek(rijen.map(pct), rijen.map(r => datum(r.datum)), '#4caf50', true)}
+    <h4>Laatste wedstrijden</h4>
+    <table><tr><th>Datum</th><th>Gem.</th><th>Uitgooi %</th><th>Legs</th><th>Beste leg</th></tr>
+    ${laatste.map(r => `<tr><td>${datum(r.datum)} ${new Date(r.datum).toLocaleTimeString('nl-NL', {hour: '2-digit', minute: '2-digit'})}</td>
+      <td>${kom(gem(r))}</td><td>${r.kansen ? kom(pct(r), 1) + '%' : '-'}</td>
+      <td>${r.legsGewonnen} / ${r.legsGespeeld}</td><td>${r.besteLeg || '-'}</td></tr>`).join('')}</table>
+    ${trainingStats(tdbAlles.filter(r => r.naam === naam))}`;
+}
+
+function trainingStats(t){
+  if (!t.length) return '';
+  const tegels = [];
+  const co = t.filter(r => r.type === 'checkout');
+  if (co.length){
+    const p = co.reduce((a, r) => a + r.pogingen, 0), g = co.reduce((a, r) => a + r.gelukt, 0);
+    tegels.push(['Uitgooitraining', g + ' / ' + p], ['Uitgooi-training %', kom(p ? g / p * 100 : 0, 1) + '%'],
+      ['Beste reeks', Math.max(...co.map(r => r.besteReeks))]);
+  }
+  const atc = t.filter(r => r.type === 'atc');
+  if (atc.length){
+    const klaar = atc.filter(r => r.klaar).map(r => r.beurten);
+    tegels.push(['Around the Clock gespeeld', atc.length],
+      ['Around the Clock record', klaar.length ? Math.min(...klaar) + ' beurten' : '-']);
+  }
+  const cr = t.filter(r => r.type === 'cricket');
+  if (cr.length){
+    const pij = cr.reduce((a, r) => a + r.pijlen, 0), m = cr.reduce((a, r) => a + r.marks, 0);
+    tegels.push(['Cricket gewonnen', cr.filter(r => r.gewonnen).length + ' / ' + cr.length],
+      ['Cricket MPR', kom(pij ? m / pij * 3 : 0)]);
+  }
+  return '<h4>Training</h4><div class="tegels">' + tegels.map(x => `<div class="tegel"><div class="tw">${x[1]}</div><div class="tl">${x[0]}</div></div>`).join('') + '</div>';
+}
+
+/* Eenvoudige lijngrafiek in SVG, werkt ook zonder internet */
+function grafiek(waarden, labels, kleur, isPct){
+  if (waarden.length < 2) return '<p class="klein">De lijn verschijnt na twee wedstrijden.</p>';
+  const B = 600, H = 180, L = 40, R = 10, T = 10, O = 25;
+  const max = isPct ? 100 : Math.max(20, Math.ceil(Math.max(...waarden) / 20) * 20);
+  const x = i => L + i * (B - L - R) / (waarden.length - 1);
+  const y = v => T + (1 - v / max) * (H - T - O);
+  let lijnen = '';
+  for (let s = 0; s <= 4; s++){
+    const v = max * s / 4;
+    lijnen += `<line x1="${L}" x2="${B - R}" y1="${y(v)}" y2="${y(v)}" stroke="#333"/>
+      <text x="${L - 6}" y="${y(v) + 4}" fill="#aaa" font-size="11" text-anchor="end">${Math.round(v)}</text>`;
+  }
+  const stap = Math.ceil(labels.length / 6);
+  const assen = labels.map((l, i) => i % stap === 0 || i === labels.length - 1
+    ? `<text x="${x(i)}" y="${H - 6}" fill="#aaa" font-size="11" text-anchor="${i === 0 ? 'start' : (i === labels.length - 1 ? 'end' : 'middle')}">${l}</text>` : '').join('');
+  const punten = waarden.map((v, i) => `${x(i)},${y(v)}`).join(' ');
+  const stippen = waarden.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${kleur}"><title>${labels[i]}: ${kom(v, 1)}</title></circle>`).join('');
+  return `<svg viewBox="0 0 ${B} ${H}" class="grafiek">${lijnen}${assen}
+    <polyline points="${punten}" fill="none" stroke="${kleur}" stroke-width="2.5"/>${stippen}</svg>`;
+}
+
+function wisStats(){
+  const naam = document.getElementById('statsspeler').value;
+  if (!naam || !confirm('Alle statistieken van ' + naam + ' wissen?')) return;
+  try {
+    localStorage.setItem(SLEUTEL, JSON.stringify(laadDb().filter(r => r.naam !== naam)));
+    localStorage.setItem('dartsTraining', JSON.stringify(laadTraining().filter(r => r.naam !== naam)));
+  } catch (e) {}
+  document.getElementById('statsspeler').value = '';
+  toonStats();
+}
+
+const enkel = [];
+for (let i = 20; i >= 1; i--){ enkel.push(['T'+i, i*3]); }
+for (let i = 20; i >= 1; i--){ enkel.push([''+i, i]); }
+enkel.push(['25', 25], ['Bull', 50]);
+for (let i = 20; i >= 1; i--){ enkel.push(['D'+i, i*2]); }
+const dubbels = [20,16,18,12,10,8,19,17,15,14,13,11,9,7,6,5,4,3,2,1].map(i => ['D'+i, i*2]);
+dubbels.push(['Bull', 50]);
+
+function advies(r){
+  if (r > 170 || r < 2) return '';
+  for (let d of dubbels) if (d[1] === r) return d[0];
+  /* twee pijlen: eerst een enkel nummer of 25 als opzet, dan een hoge triple, dan de rest */
+  for (let d of dubbels){ if (d[0] === 'Bull') continue; const a = r - d[1]; if ((a >= 1 && a <= 20) || a === 25) return (a === 25 ? '25' : a) + ' - ' + d[0]; }
+  for (let d of dubbels){ if (d[0] === 'Bull') continue; const a = r - d[1]; if (a % 3 === 0 && a >= 30 && a <= 60) return 'T' + a / 3 + ' - ' + d[0]; }
+  for (let d of dubbels) for (let a of enkel) if (a[1] + d[1] === r) return a[0] + ' - ' + d[0];
+  for (let d of dubbels) for (let a of enkel) for (let b of enkel)
+    if (a[1] + b[1] + d[1] === r) return a[0] + ' - ' + b[0] + ' - ' + d[0];
+  return 'Geen uitgooi mogelijk';
+}
+
+/* ================= DARTBOT ================= */
+/* Per niveau: kans op triple, enkel (bij mis op triple), dubbel, en raak bij mikken op een enkel vak.
+   Niveau 1 gooit ongeveer 20 gemiddeld, niveau 5 rond de 100. */
+const BOT = {
+  1: {t: .02, s: .30, d: .05, e: .40, wild: true},
+  2: {t: .07, s: .55, d: .11, e: .60, wild: true},
+  3: {t: .17, s: .62, d: .21, e: .78, wild: false},
+  4: {t: .29, s: .60, d: .32, e: .88, wild: false},
+  5: {t: .43, s: .52, d: .46, e: .95, wild: false}
+};
+const BORD = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+let botTimer = null;
+
+function buur(n){
+  const i = BORD.indexOf(n);
+  return Math.random() < .5 ? BORD[(i + 1) % 20] : BORD[(i + 19) % 20];
+}
+function naast(n, p){ return p.wild ? (Math.random() < .5 ? buur(n) : 1 + Math.floor(Math.random() * 20)) : buur(n); }
+
+/* Eén pijl gooien op een doel als 'T20', 'D16', '18', 'Bull' of '25' */
+function botPijl(doel, p){
+  const u = Math.random();
+  if (doel === 'Bull'){
+    if (u < p.d * .8) return {w: 50, d: true, t: 'Bull'};
+    if (u < p.d * .8 + .35) return {w: 25, d: false, t: '25'};
+    const n = 1 + Math.floor(Math.random() * 20); return {w: n, d: false, t: '' + n};
+  }
+  if (doel === '25'){
+    if (u < p.e * .45) return {w: 25, d: false, t: '25'};
+    if (u < p.e * .45 + .08) return {w: 50, d: true, t: 'Bull'};
+    const n = 1 + Math.floor(Math.random() * 20); return {w: n, d: false, t: '' + n};
+  }
+  const soort = doel[0], n = parseInt(soort === 'T' || soort === 'D' ? doel.slice(1) : doel);
+  if (soort === 'T'){
+    if (u < p.t) return {w: 3 * n, d: false, t: 'T' + n};
+    if (u < p.t + p.s) return {w: n, d: false, t: '' + n};
+    if (u < .93 || !p.wild){ const m = naast(n, p); return {w: m, d: false, t: '' + m}; }
+    return {w: 0, d: false, t: 'Mis'};
+  }
+  if (soort === 'D'){
+    if (u < p.d) return {w: 2 * n, d: true, t: 'D' + n};
+    if (u < p.d + (1 - p.d) * .5) return {w: n, d: false, t: '' + n};
+    if (u < p.d + (1 - p.d) * .6) { const m = buur(n); return {w: m, d: false, t: '' + m}; }
+    return {w: 0, d: false, t: 'Mis'};
+  }
+  if (u < p.e) return {w: n, d: false, t: '' + n};
+  if (Math.random() < .12) return {w: 3 * n, d: false, t: 'T' + n};
+  const m = naast(n, p); return {w: m, d: false, t: '' + m};
+}
+
+/* Waar mikt de bot op met deze rest en zoveel pijlen over? */
+function botDoel(r, over){
+  if (r <= 170){
+    const a = advies(r);
+    if (a && a !== 'Geen uitgooi mogelijk'){
+      const route = a.split(' - ');
+      if (route.length <= over) return route[0];
+    }
+  }
+  if (r > 100) return r - 60 >= 2 ? 'T20' : 'T19';
+  for (const d of [40, 32, 36, 24, 20, 16]){ const a = r - d; if (a >= 1 && a <= 20) return '' + a; }
+  if (r > 60){ const x = [20, 19, 18, 17, 16].find(x => [40, 32, 36, 24, 20, 16, 8].includes(r - 3 * x)); return x ? 'T' + x : 'T20'; }
+  return r % 2 ? '1' : '' + Math.min(20, r - 2);
+}
+
+function botBeurt(){
+  const s = sp[beurt];
+  if (!s || !s.bot || modus !== '501') return;
+  if (window.speechSynthesis && speechSynthesis.speaking){ botTimer = setTimeout(botBeurt, 400); return; }
+  const p = BOT[s.bot];
+  let r = s.rest, totaal = 0, pijlen = [], uit = 0, bust = false;
+  for (let i = 0; i < 3; i++){
+    const w = botPijl(botDoel(r, 3 - i), p);
+    pijlen.push(w.t);
+    const nieuw = r - w.w;
+    if (nieuw === 0 && w.d){ totaal += w.w; uit = i + 1; break; }
+    if (nieuw < 2){ bust = true; break; }
+    r = nieuw; totaal += w.w;
+  }
+  const lijst = pijlen.join(' · ');
+  if (bust){
+    invoer(0, true, true);
+    melding('🤖 Dartbot: ' + lijst + ' → Bust!');
+    return;
+  }
+  invoer(totaal, true);
+  if (uit){
+    melding('🤖 Dartbot gooit uit: ' + lijst);
+    setTimeout(() => uitgegooid(uit), 300);
+  } else melding('🤖 Dartbot: ' + lijst + ' = ' + totaal);
+}
+
+function botCheck(){
+  clearTimeout(botTimer);
+  if (modus !== '501' || !sp[beurt] || !sp[beurt].bot) return;
+  if (document.getElementById('pijlenblok').style.display === 'block') return;
+  if (sp.some(x => x.legs >= legsNodig)) return;
+  botTimer = setTimeout(botBeurt, 1800);
+}
+
+/* ================= DARTBORD OP DE ACHTERGROND ================= */
+function tekenBord(){
+  const volgorde = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+  const pt = (r, g) => { const a = (g - 90) * Math.PI / 180; return [(r * Math.cos(a)).toFixed(2), (r * Math.sin(a)).toFixed(2)]; };
+  const ring = (r1, r2, g1, g2, kleur) => {
+    const [a, b] = pt(r2, g1), [c, d] = pt(r2, g2), [e, f] = pt(r1, g2), [h, k] = pt(r1, g1);
+    return `<path d="M${a} ${b}A${r2} ${r2} 0 0 1 ${c} ${d}L${e} ${f}A${r1} ${r1} 0 0 0 ${h} ${k}Z" fill="${kleur}"/>`;
+  };
+  let s = `<circle r="240" fill="#0b0b0b"/><circle r="236" fill="none" stroke="#c9a24a" stroke-width="3"/>`;
+  volgorde.forEach((n, i) => {
+    const g1 = i * 18 - 9, g2 = g1 + 18, even = i % 2 === 0;
+    const enkel = even ? '#151515' : '#efe2c4', kleur = even ? '#d1232c' : '#11904a';
+    s += ring(16, 99, g1, g2, enkel) + ring(99, 107, g1, g2, kleur) + ring(107, 162, g1, g2, enkel) + ring(162, 170, g1, g2, kleur);
+    const [x, y] = pt(200, i * 18);
+    s += `<text x="${x}" y="${y}" fill="#f4f4f4" font-family="Bebas Neue, Arial Narrow, sans-serif" font-size="30" text-anchor="middle" dominant-baseline="central">${n}</text>`;
+  });
+  s += `<circle r="16" fill="#11904a"/><circle r="6.4" fill="#d1232c"/>`;
+  s += [16, 99, 107, 162, 170].map(r => `<circle r="${r}" fill="none" stroke="#b9b9b9" stroke-width="1" opacity=".7"/>`).join('');
+  for (let i = 0; i < 20; i++){ const [a, b] = pt(16, i * 18 - 9), [c, d] = pt(170, i * 18 - 9); s += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#b9b9b9" stroke-width="1" opacity=".7"/>`; }
+  document.getElementById('podium').insertAdjacentHTML('beforeend', `<svg viewBox="-250 -250 500 500" aria-hidden="true">${s}</svg>`);
+}
+tekenBord();
+
+/* ================= TRAININGSSPELLEN ================= */
+let modus = '501', tr = null, trHist = [];
+const CRICKET = [20, 19, 18, 17, 16, 15, 25];
+const naamVan = i => (sp[i] && sp[i].naam) || ('Speler ' + (i + 1));
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const doelNaam = d => d === 21 ? 'Bull' : d;
+const nrNaam = n => n === 25 ? 'Bull' : n;
+
+function kiesModus(){
+  modus = document.getElementById('modus').value;
+  const zet = (sel, aan) => document.querySelectorAll(sel).forEach(e => e.style.display = aan ? '' : 'none');
+  zet('.alleen501', modus === '501');
+  zet('.alleenCheckout', modus === 'checkout');
+  zet('.nietCheckout', modus !== 'checkout');
+  document.getElementById('training').style.display = modus === '501' ? 'none' : 'block';
+  nieuweWedstrijd();
+}
+
+function toonCommando(){
+  const c = {
+    '501': '<p><b>"Scoren" + getal</b>: voert je score in (bijvoorbeeld "scoren 45")</p>',
+    cricket: '<p><b>"Scoren" + pijl</b>: per pijl, bijvoorbeeld "scoren triple twintig", "scoren dubbel bull", "scoren negentien" of "scoren mis"</p><p><b>"Scoren klaar"</b>: beurt afsluiten (resterende pijlen tellen als mis)</p>',
+    atc: '<p><b>"Scoren" + aantal</b>: hoeveel pijlen raak waren deze beurt, 0 tot 3 (bijvoorbeeld "scoren 2")</p>',
+    checkout: '<p><b>"Scoren" + getal</b>: wat je deze beurt gooide; is dat precies de finish, dan telt hij als gelukt</p><p><b>"Scoren gelukt"</b> of <b>"scoren mis"</b> mag ook</p>'
+  };
+  document.getElementById('commandolijst').innerHTML = c[modus];
+}
+
+function startTraining(){
+  trHist = [];
+  const n = modus === 'checkout' ? 1 : aantal;
+  const spelers = [];
+  for (let i = 0; i < n; i++){
+    const s = {naam: naamVan(i)};
+    if (modus === 'atc') Object.assign(s, {doel: 1, beurten: 0, laatst: null});
+    if (modus === 'cricket') Object.assign(s, {marks: {20:0, 19:0, 18:0, 17:0, 16:0, 15:0, 25:0}, punten: 0, pijlen: 0, marksTotaal: 0});
+    spelers.push(s);
+  }
+  tr = {spelers, beurt: 0, pijlNr: 0, winnaar: null};
+  if (modus === 'checkout'){
+    Object.assign(tr, {pogingen: 0, gelukt: 0, reeks: 0, besteReeks: 0, laatste: []});
+    tr.doel = nieuwDoel();
+  }
+  toonCommando();
+  tekenTraining();
+  const eerste = tr.spelers[0].naam;
+  if (modus === 'atc'){ melding('Around the Clock gestart'); spreek('Around the Clock. ' + eerste + ', gooi op 1.'); }
+  if (modus === 'cricket'){ melding('Cricket gestart'); spreek('Cricket. ' + eerste + ', game on!'); }
+  if (modus === 'checkout'){ melding('Uitgooitraining gestart'); spreek(doelTekst()); }
+}
+
+function trBewaarStap(){ trHist.push(JSON.stringify(tr)); }
+
+function trOngedaan(){
+  if (!trHist.length) return;
+  tr = JSON.parse(trHist.pop());
+  tekenTraining(); bewaarTraining();
+  melding('Laatste invoer ongedaan gemaakt');
+  spreek('Teruggezet.');
+}
+
+function trainingSpraak(t){
+  t = t.toLowerCase().trim();
+  if (modus === 'atc'){
+    const n = /^mis|geen/.test(t) ? 0 : leesGetal(t);
+    if (n === null || n > 3){ melding('Zeg "scoren" en 0 tot 3'); return; }
+    atcBeurt(n);
+  } else if (modus === 'checkout'){
+    if (/gelukt|raak|check|uit/.test(t)) return coResultaat(true);
+    if (/^mis|niet|geen/.test(t)) return coResultaat(false);
+    const n = leesGetal(t);
+    if (n === null){ melding('Niet verstaan: "' + t + '"'); return; }
+    coResultaat(n === tr.doel);
+  } else if (modus === 'cricket'){
+    if (/klaar|volgende|beurt/.test(t)) return cricketKlaar();
+    if (/^(mis|nul|geen)/.test(t)) return cricketWorp(0, 1);
+    let mult = /tripp?el|triple|treble|driedubbel/.test(t) ? 3 : (/dubbel|double/.test(t) ? 2 : 1);
+    const nr = /bull|bul\b|roos/.test(t) ? 25
+      : leesGetal(t.replace(/driedubbel|tripp?el|triple|treble|dubbel|double|enkele?|single/g, '').trim());
+    if (nr === null){ melding('Niet verstaan: "' + t + '"'); return; }
+    if (nr === 25 && mult === 3) mult = 2;
+    cricketWorp(CRICKET.includes(nr) ? nr : 0, mult);
+  }
+}
+
+/* ---- Around the Clock: 1 t/m 20 en dan Bull, op volgorde ---- */
+function atcBeurt(raak){
+  if (tr.winnaar !== null) return;
+  trBewaarStap();
+  const s = tr.spelers[tr.beurt];
+  s.beurten++; s.laatst = raak;
+  s.doel = Math.min(22, s.doel + raak);
+  if (s.doel === 22){
+    tr.winnaar = tr.beurt;
+    tekenTraining(); bewaarTraining();
+    melding('🏆 ' + s.naam + ' is rond in ' + s.beurten + ' beurten!');
+    spreek('Bull! ' + s.naam + ' is rond in ' + s.beurten + ' beurten!');
+    return;
+  }
+  tr.beurt = (tr.beurt + 1) % tr.spelers.length;
+  const v = tr.spelers[tr.beurt];
+  tekenTraining(); bewaarTraining();
+  melding(s.naam + ': ' + raak + ' raak');
+  spreek((raak === 0 ? 'Geen raak.' : raak + ' raak.') + ' ' + v.naam + ', gooi op ' + doelNaam(v.doel) + '.');
+}
+
+/* ---- Cricket: 15 t/m 20 en Bull, drie keer raken om te sluiten ---- */
+function cricketWorp(nr, mult){
+  if (tr.winnaar !== null) return;
+  trBewaarStap();
+  const s = tr.spelers[tr.beurt];
+  s.pijlen++; tr.pijlNr++;
+  if (nr){
+    s.marksTotaal += mult;
+    for (let k = 0; k < mult; k++){
+      if (s.marks[nr] < 3) s.marks[nr]++;
+      else if (tr.spelers.some(o => o !== s && o.marks[nr] < 3)) s.punten += nr;
+    }
+  }
+  const allesDicht = CRICKET.every(c => s.marks[c] >= 3);
+  if (allesDicht && tr.spelers.every(o => o === s || s.punten >= o.punten)){
+    tr.winnaar = tr.beurt;
+    tekenTraining(); bewaarTraining();
+    melding('🏆 ' + s.naam + ' wint Cricket!');
+    spreek('Game shot! ' + s.naam + ' wint Cricket.');
+    return;
+  }
+  if (tr.pijlNr >= 3) return cricketVolgende();
+  tekenTraining(); bewaarTraining();
+}
+
+function cricketKlaar(){
+  if (tr.winnaar !== null) return;
+  trBewaarStap();
+  tr.spelers[tr.beurt].pijlen += 3 - tr.pijlNr;
+  cricketVolgende();
+}
+
+function cricketVolgende(){
+  tr.pijlNr = 0;
+  tr.beurt = (tr.beurt + 1) % tr.spelers.length;
+  const v = tr.spelers[tr.beurt];
+  tekenTraining(); bewaarTraining();
+  const open = CRICKET.filter(c => v.marks[c] < 3).map(nrNaam);
+  spreek(v.naam + ', aan de beurt.' + (tr.spelers.length > 1 ? ' ' + v.punten + ' punten.' : '') + (open.length ? ' Nog open: ' + open.join(', ') + '.' : ''));
+}
+
+/* ---- Uitgooitraining: willekeurige finish, één beurt ---- */
+function nieuwDoel(){
+  const [a, b] = document.getElementById('bereik').value.split('-').map(Number);
+  let d, poging = 0;
+  do { d = a + Math.floor(Math.random() * (b - a + 1)); poging++; }
+  while ((!uitgooibaar(d) || (tr && d === tr.doel && b > a)) && poging < 500);
+  return d;
+}
+
+function routeUitspraak(r){
+  return r.split(' - ').map(x => x === 'Bull' ? 'bull' : x[0] === 'T' ? 'triple ' + x.slice(1) : x[0] === 'D' ? 'dubbel ' + x.slice(1) : x).join(', ');
+}
+function doelTekst(){ return 'Gooi ' + tr.doel + '. ' + routeUitspraak(advies(tr.doel)) + '.'; }
+
+function coResultaat(ok){
+  trBewaarStap();
+  tr.pogingen++;
+  if (ok){ tr.gelukt++; tr.reeks++; tr.besteReeks = Math.max(tr.besteReeks, tr.reeks); }
+  else tr.reeks = 0;
+  tr.laatste.push({doel: tr.doel, ok});
+  tr.doel = nieuwDoel();
+  tekenTraining(); bewaarTraining();
+  melding(ok ? '✅ Gelukt!' : '❌ Mis');
+  spreek((ok ? 'Gelukt! ' : 'Helaas. ') + doelTekst());
+}
+
+function coScore(){
+  const v = parseInt(document.getElementById('trscore').value);
+  document.getElementById('trscore').value = '';
+  if (!isNaN(v)) coResultaat(v === tr.doel);
+}
+
+/* ---- Tekenen ---- */
+function naamVeld(i){
+  return `<input class="naam" value="${esc(tr.spelers[i].naam)}" onchange="tr.spelers[${i}].naam = this.value; if (sp[${i}]) sp[${i}].naam = this.value; bewaarTraining()">`;
+}
+
+function tekenTraining(){
+  const el = document.getElementById('training');
+  if (modus === 'atc'){
+    el.innerHTML = `<p class="uitleg">Raak 1 t/m 20 en daarna de Bull, op volgorde. Geef per beurt door hoeveel pijlen raak waren.</p>
+      <div class="borden">${tr.spelers.map((s, i) => {
+        let r = '';
+        for (let d = 1; d <= 21; d++) r += `<span class="${d < s.doel ? 'ok' : (d === s.doel ? 'nu' : '')}">${d === 21 ? 'B' : d}</span>`;
+        return `<div class="speler ${i === tr.beurt && tr.winnaar === null ? 'aanbeurt' : ''}">${naamVeld(i)}
+          <div class="stat">${s.doel > 21 ? 'Klaar!' : 'Gooi op'}</div>
+          <div class="groot">${s.doel > 21 ? '🏆' : doelNaam(s.doel)}</div>
+          <div class="reeks">${r}</div>
+          <div class="stat">Beurten: <b>${s.beurten}</b>${s.laatst !== null ? ' · vorige: <b>' + s.laatst + ' raak</b>' : ''}</div></div>`;
+      }).join('')}</div>
+      <div class="invoer knoppen">Raak deze beurt:
+        ${[0, 1, 2, 3].map(n => `<button onclick="atcBeurt(${n})">${n}</button>`).join('')}
+        <button class="rood" onclick="ongedaan()">Ongedaan maken</button></div>`;
+  }
+  if (modus === 'cricket'){
+    const tekens = ['', '/', '✕', 'ⓧ'];
+    const s = tr.spelers[tr.beurt];
+    const idx = tr.spelers.map((_, i) => i), half = Math.ceil(idx.length / 2);
+    const links = idx.slice(0, half), rechts = idx.slice(half);
+    el.innerHTML = `<p class="uitleg">Raak 15 t/m 20 en de Bull elk drie keer om ze te sluiten. Raak je een gesloten nummer dat een tegenstander nog open heeft, dan krijg je punten.</p>
+      <div class="borden" style="margin-bottom:10px">${tr.spelers.map((p, i) => `<div class="speler ${i === tr.beurt && tr.winnaar === null ? 'aanbeurt' : ''}" style="min-width:160px">${naamVeld(i)}
+        <div class="rest" style="font-size:48px">${p.punten}</div>
+        <div class="stat">MPR: <b>${p.pijlen ? kom(p.marksTotaal / p.pijlen * 3) : '0,00'}</b></div></div>`).join('')}</div>
+      <table class="cricket"><tr>${links.map(i => `<th class="${i === tr.beurt ? 'aanbeurt' : ''}">${esc(tr.spelers[i].naam)}</th>`).join('')}<th></th>${rechts.map(i => `<th class="${i === tr.beurt ? 'aanbeurt' : ''}">${esc(tr.spelers[i].naam)}</th>`).join('')}</tr>
+        ${CRICKET.map(c => { const cel = i => `<td class="${tr.spelers[i].marks[c] >= 3 ? 'dicht' : ''}">${tekens[tr.spelers[i].marks[c]]}</td>`;
+          return `<tr class="${tr.spelers.every(p => p.marks[c] >= 3) ? 'alleDicht' : ''}">${links.map(cel).join('')}<td class="doel">${nrNaam(c)}</td>${rechts.map(cel).join('')}</tr>`; }).join('')}
+      </table>
+      ${tr.winnaar === null ? `<div class="stat" style="margin-top:12px">${esc(s.naam)} · pijl <b>${tr.pijlNr + 1}</b> van 3</div>
+      <div class="cricketknoppen">${CRICKET.map(c => `<div><b>${nrNaam(c)}</b><br>
+        <button onclick="cricketWorp(${c},1)">S</button><button onclick="cricketWorp(${c},2)">D</button>${c === 25 ? '' : `<button onclick="cricketWorp(${c},3)">T</button>`}</div>`).join('')}</div>
+      <div class="knoppen"><button class="uit" onclick="cricketWorp(0,1)">Mis</button><button onclick="cricketKlaar()">Beurt klaar</button>
+        <button class="rood" onclick="ongedaan()">Ongedaan maken</button></div>` : `<div class="knoppen invoer"><button class="rood" onclick="ongedaan()">Ongedaan maken</button></div>`}`;
+  }
+  if (modus === 'checkout'){
+    el.innerHTML = `<p class="uitleg">Probeer de finish in één beurt (3 pijlen) uit te gooien.</p>
+      <div class="borden"><div class="speler aanbeurt">${naamVeld(0)}
+        <div class="stat">Gooi</div>
+        <div class="groot" style="font-size:90px">${tr.doel}</div>
+        <div class="advies">${advies(tr.doel)}</div>
+        <div class="knoppen invoer"><button onclick="coResultaat(true)">✅ Gelukt</button><button class="rood" onclick="coResultaat(false)">❌ Mis</button></div>
+        <div class="knoppen"><input type="number" id="trscore" placeholder="Score" style="width:110px" onkeydown="if(event.key==='Enter')coScore()"><button onclick="coScore()">Invoeren</button></div>
+        <div class="stat">Gelukt: <b>${tr.gelukt} / ${tr.pogingen}</b> (${tr.pogingen ? kom(tr.gelukt / tr.pogingen * 100, 1) : '0'}%) · Reeks: <b>${tr.reeks}</b> · Beste reeks: <b>${tr.besteReeks}</b></div>
+        <div class="reeks">${tr.laatste.slice(-12).map(x => `<span class="${x.ok ? 'ok' : 'fout'}">${x.doel}</span>`).join('')}</div>
+        <button class="uit" onclick="ongedaan()">Ongedaan maken</button></div></div>`;
+  }
+  if (document.getElementById('statspaneel').style.display === 'block') toonStats();
+}
+
+/* ---- Trainingen bewaren voor de statistieken ---- */
+const TSLEUTEL = 'dartsTraining';
+function laadTraining(){ try { return JSON.parse(localStorage.getItem(TSLEUTEL)) || []; } catch (e) { return []; } }
+function bewaarTraining(){
+  if (!tr) return;
+  const db = laadTraining().filter(r => r.sessie !== sessieId);
+  const basis = s => ({sessie: sessieId, datum: sessieId, type: modus, naam: s.naam.trim() || 'Onbekend'});
+  if (modus === 'checkout' && tr.pogingen)
+    db.push(Object.assign(basis(tr.spelers[0]), {pogingen: tr.pogingen, gelukt: tr.gelukt, besteReeks: tr.besteReeks}));
+  if (modus === 'atc') tr.spelers.forEach(s => { if (s.beurten) db.push(Object.assign(basis(s), {beurten: s.beurten, klaar: s.doel > 21})); });
+  if (modus === 'cricket') tr.spelers.forEach((s, i) => { if (s.pijlen) db.push(Object.assign(basis(s), {pijlen: s.pijlen, marks: s.marksTotaal, gewonnen: tr.winnaar === i})); });
+  try { localStorage.setItem(TSLEUTEL, JSON.stringify(db)); } catch (e) {}
+}
+
+function spraak(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR){ melding('Spraak werkt niet in deze browser, gebruik Chrome'); return; }
+  if (window.herkenner) return;
+  const r = new SR();
+  window.herkenner = r;
+  r.continuous = true;
+  r.lang = 'nl-NL';
+  r.onstart = () => { micLuistert = true; micStatus('🎤 Luistert'); toonMicknop(); };
+  r.maxAlternatives = 5; // bij zacht praten twijfelt Chrome vaker; dan bekijken we ook de andere mogelijkheden
+  r.onresult = e => {
+    const res = e.results[e.results.length - 1];
+    const opties = Array.from(res).map(a => a.transcript.toLowerCase().replace(/[.,!?]/g, '').trim());
+    const tekst = opties[0];
+    micStatus('🎤 Luistert', tekst);
+    if (tekst.includes('fout')) { ongedaan(); return; }
+    if (opties.some(t => /nieuw(e)? (spel|wedstrijd|potje)/.test(t))) { nieuweWedstrijd(); spreek('Nieuw spel. ' + (modus === '501' ? sp[beurt].naam + ', jij begint. Game on!' : '')); return; }
+    /* Na een uitgooi: gewoon "één", "twee" of "drie" zeggen is genoeg */
+    if (modus === '501' && document.getElementById('pijlenblok').style.display === 'block'){
+      for (const t of opties){
+        const m = t.match(/(?:^|\s)(1|2|3|een|één|twee|drie)(?:\s|$)/);
+        if (m){ uitgegooid({een: 1, 'één': 1, twee: 2, drie: 3}[m[1]] || parseInt(m[1])); return; }
+      }
+      melding('Met hoeveel pijlen? Zeg één, twee of drie');
+      return;
+    }
+    // pak het laatste "scoren" (ook als Chrome "score", "scoor" of "skoor" verstaat)
+    const TRIGGER = /.*(?:sc|sk)o+r\w*\s*(.*)$/;
+    let deel = null;
+    for (const t of opties){
+      const m = t.match(TRIGGER);
+      if (m && (modus !== '501' || leesGetal(m[1]) !== null)){ deel = m; break; }
+    }
+    if (!deel) deel = tekst.match(TRIGGER);
+    if (!deel) return;
+    if (modus !== '501') { trainingSpraak(deel[1]); return; }
+    const getal = leesGetal(deel[1]);
+    if (getal !== null) invoer(getal);
+    else melding('Score niet verstaan: "' + tekst + '"');
+  };
+  r.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){
+      micGeblokkeerd = true;
+      micStatus('🚫 Microfoon geblokkeerd. Klik op het microfoon- of slotje-icoon in de adresbalk, kies "Toestaan" en herlaad de pagina.');
+    } else if (e.error === 'audio-capture'){
+      micStatus('🚫 Geen microfoon gevonden. Controleer of je microfoon is aangesloten.');
+    }
+  };
+  r.onend = () => {
+    micLuistert = false;
+    if (!micGeblokkeerd) setTimeout(() => { try { r.start(); } catch (x) {} }, 300);
+    // Komt hij niet vanzelf terug? Dan wordt de knop rood.
+    setTimeout(toonMicknop, 1500);
+  };
+  try { r.start(); } catch (x) {}
+}
+
+/* ---------- MICROFOONKNOP ---------- */
+let micLuistert = false, micGeblokkeerd = false;
+
+function toonMicknop(){
+  const k = document.getElementById('micknop');
+  if (micLuistert){ k.textContent = '🎤 Microfoon aan'; k.className = ''; return; }
+  k.textContent = '🎤 Microfoon uit – tik om aan te zetten';
+  k.className = 'weg';
+  if (!micGeblokkeerd) micStatus('🎤 Microfoon is weggevallen. Tik op de rode microfoonknop.');
+}
+
+function micAanzetten(){
+  if (!window.herkenner){ spraak(); return; }
+  const r = window.herkenner;
+  micGeblokkeerd = false;
+  if (micLuistert){
+    // Luistert hij wel maar reageert hij niet? Helemaal herstarten.
+    micStatus('🎤 Microfoon wordt herstart…');
+    try { r.abort(); } catch (x) {}
+    setTimeout(() => { try { r.start(); } catch (x) {} }, 400);
+  } else {
+    micStatus('🎤 Microfoon wordt gestart…');
+    try { r.start(); } catch (x) {}
+  }
+  setTimeout(toonMicknop, 1500);
+}
+
+function micStatus(status, gehoord){
+  const el = document.getElementById('micstatus');
+  if (gehoord !== undefined) el.dataset.gehoord = gehoord;
+  el.textContent = status + (el.dataset.gehoord ? '  ·  Gehoord: "' + el.dataset.gehoord + '"' : '');
+}
+
+/* Leest "180", maar ook "honderdtachtig" of "honderd tachtig" */
+function leesGetal(t){
+  const cijfers = t.match(/\d+/);
+  if (cijfers) return parseInt(cijfers[0]);
+  let w = t.replace(/ë/g, 'e').replace(/é/g, 'e').replace(/[^a-z]/g, '');
+  const los = {nul:0, geen:0, een:1, twee:2, drie:3, vier:4, vijf:5, zes:6, zeven:7, acht:8, negen:9, tien:10,
+    elf:11, twaalf:12, dertien:13, veertien:14, vijftien:15, zestien:16, zeventien:17, achttien:18, negentien:19,
+    twintig:20, dertig:30, veertig:40, vijftig:50, zestig:60, zeventig:70, tachtig:80, negentig:90};
+  let n = 0;
+  if (w.startsWith('honderd')){ n = 100; w = w.slice(7); if (w.startsWith('en') && !(w in los)) w = w.slice(2); }
+  if (w === '') return n || null;
+  if (w in los) return n + los[w];
+  const m = w.match(/^(een|twee|drie|vier|vijf|zes|zeven|acht|negen)en(twintig|dertig|veertig|vijftig|zestig|zeventig|tachtig|negentig)$/);
+  if (m) return n + los[m[1]] + los[m[2]];
+  return null;
+}
+
+document.getElementById('score').addEventListener('keydown', e => { if (e.key === 'Enter') invoer(); });
+toonStemknop();
+nieuweWedstrijd();
+spraak();
+</script>
+</body>
+</html>
