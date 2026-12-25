@@ -122,23 +122,56 @@
     .rest{font-size:88px} .groot{font-size:80px} header .logo{font-size:34px}
     .speler{min-width:100%} table.cricket td,table.cricket th{padding:6px 12px;font-size:24px}
   }
+  /* telefoon: alle spelers in één beeld, instellingen achter een knop */
+  #instelknop{display:none}
+  @media (max-width:600px),(max-height:500px){
+    body{padding:0 8px 20px}
+    header{padding:8px 0 2px;gap:8px} header .logo{font-size:24px;letter-spacing:2px;white-space:nowrap} header .streep{width:32px;height:3px}
+    #instelknop{display:inline-block}
+    .instellingen{margin:4px auto 10px;padding:4px 6px;gap:2px 4px;font-size:13px}
+    .instellingen select,.instellingen button{font-size:14px;padding:9px 10px;margin:2px}
+    .instellingen:not(.open) .optie{display:none!important}
+    .borden{gap:8px}
+    .speler{min-width:0!important;flex:1 1 calc(50% - 4px);padding:0 8px 8px;border-radius:14px}
+    .speler:not(:only-child){max-width:calc(50% - 4px)}
+    .speler::before{height:5px;margin:0 -8px 4px}
+    .speler.aanbeurt{transform:none}
+    .speler.aanbeurt::before{background:var(--goud)}
+    .speler.aanbeurt::after{display:none}
+    .naam{font-size:23px;letter-spacing:1px;padding:4px 0;margin:0;height:38px;line-height:30px}
+    .botnaam{white-space:nowrap;font-size:18px;letter-spacing:0} .botnaam span{font-size:9px;padding:2px 5px;margin-left:0;letter-spacing:0}
+    .rest{font-size:84px;margin:6px 0 0} .groot{font-size:70px;margin:4px 0}
+    .advies{font-size:20px;min-height:26px;letter-spacing:0;white-space:nowrap}
+    .stat{font-size:14px;margin:3px 0}
+    .beurten{margin:2px 0} .vak{min-width:0;width:30%;font-size:21px;padding:4px 0 2px;margin:1px}
+    .reeks{gap:3px;margin:6px 0} .reeks span{min-width:24px;font-size:16px;padding:3px 2px 1px}
+    .uitleg{font-size:14px;margin-bottom:8px}
+    #melding{font-size:23px;margin:8px 4px 2px;min-height:28px}
+    #invoerblok,#pijlenblok{margin-top:8px;padding:4px 6px}
+    #score{width:84px!important;font-size:22px;padding:8px 4px} .invoer button{font-size:15px;padding:11px 9px;margin:2px}
+  }
+  /* drie of vier spelers: twee rijen, dus nog iets compacter */
+  @media (max-width:600px){
+    .borden:has(.speler:nth-child(3)) .rest{font-size:60px;margin-top:2px}
+    .borden:has(.speler:nth-child(3)) .extra{display:none}
+  }
 </style>
 </head>
 <body>
 <div id="podium"><div class="spot l"></div><div class="spot r"></div></div>
 <header><span class="streep"></span><span class="logo">DARTS SCOREBORD</span><span class="streep"></span></header>
 
-<div class="instellingen">
-  Spel:
+<div class="instellingen" id="instellingen">
+  <span class="optie">Spel:
   <select id="modus" onchange="kiesModus()">
     <option value="501">501 / 301 wedstrijd</option>
     <option value="cricket">Cricket</option>
     <option value="atc">Around the Clock</option>
     <option value="checkout">Uitgooitraining</option>
-  </select>
-  <span class="nietCheckout">Spelers:
+  </select></span>
+  <span class="nietCheckout optie">Spelers:
   <select id="aantal"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></span>
-  <span class="alleen501">Startscore:
+  <span class="alleen501 optie">Startscore:
   <select id="start"><option>501</option><option>301</option><option>701</option></select>
   Wedstrijd:
   <select id="bestof">
@@ -153,16 +186,17 @@
     <option value="3">Niveau 3 · clubspeler</option><option value="4">Niveau 4 · topamateur</option>
     <option value="5">Niveau 5 · prof</option>
   </select></span>
-  <span class="alleenCheckout" style="display:none">Uitgooien tussen:
+  <span class="alleenCheckout optie" style="display:none">Uitgooien tussen:
   <select id="bereik">
     <option value="2-40">2 – 40</option><option value="41-80" selected>41 – 80</option>
     <option value="81-120">81 – 120</option><option value="121-170">121 – 170</option>
     <option value="2-170">Alles (2 – 170)</option>
   </select></span>
-  <button onclick="nieuweWedstrijd()">Nieuw spel</button>
+  <button class="optie" onclick="nieuweWedstrijd(); wisselInstellingen(false)">Nieuw spel</button>
+  <button id="instelknop" class="uit" onclick="wisselInstellingen()">⚙️ Menu</button>
   <button id="stemknop" onclick="wisselStem()">🔊 Stem aan</button>
-  <button id="micknop" class="uit" onclick="micAanzetten()">🎤 Microfoon starten…</button>
-  <button onclick="wisselStats()">📊 Statistieken</button>
+  <button id="micknop" class="uit" onclick="micAanzetten()">🎤 Mic start…</button>
+  <button class="optie" onclick="wisselStats(); wisselInstellingen(false)">📊 Statistieken</button>
 </div>
 
 <div id="statspaneel">
@@ -277,6 +311,13 @@ function nieuweSpeler(naam){
 
 /* Kan deze restscore in één beurt uitgegooid worden? */
 function uitgooibaar(r){ return r >= 2 && r <= 170 && advies(r) !== 'Geen uitgooi mogelijk'; }
+
+/* Op de telefoon zitten de instellingen achter een knop */
+function wisselInstellingen(open){
+  const el = document.getElementById('instellingen');
+  el.classList.toggle('open', open);
+  document.getElementById('instelknop').textContent = el.classList.contains('open') ? '✕ Sluiten' : '⚙️ Menu';
+}
 
 function nieuweWedstrijd(){
   aantal = parseInt(document.getElementById('aantal').value);
@@ -413,8 +454,8 @@ function toon(){
       <div class="stat">Legs: <b>${s.legs}</b></div>
       <div class="beurten">${laatsteDrie(s)}</div>
       <div class="stat">Gemiddelde: <b>${s.pijlen ? (s.punten / s.pijlen * 3).toFixed(2).replace('.', ',') : '0'}</b></div>
-      <div class="stat">Pijlen deze leg: <b>${s.legPijlen}</b></div>
-      <div class="stat">Laatste leg uit in: <b>${s.laatst}</b> pijlen</div>
+      <div class="stat extra">Pijlen deze leg: <b>${s.legPijlen}</b></div>
+      <div class="stat extra">Vorige leg: <b>${s.laatst}</b> pijlen</div>
     </div>`).join('');
   bewaar();
   if (document.getElementById('statspaneel').style.display === 'block') toonStats();
@@ -1003,8 +1044,8 @@ let micLuistert = false, micGeblokkeerd = false;
 
 function toonMicknop(){
   const k = document.getElementById('micknop');
-  if (micLuistert){ k.textContent = '🎤 Microfoon aan'; k.className = ''; return; }
-  k.textContent = '🎤 Microfoon uit – tik om aan te zetten';
+  if (micLuistert){ k.textContent = '🎤 Mic aan'; k.className = ''; return; }
+  k.textContent = '🎤 Mic uit – tik';
   k.className = 'weg';
   if (!micGeblokkeerd) micStatus('🎤 Microfoon is weggevallen. Tik op de rode microfoonknop.');
 }
